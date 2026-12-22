@@ -23,7 +23,7 @@ void NCSettings::syncSettings()
     if (lPos == "left")
         defPos = SL(Left);
     if (lPlace == "footer")
-        defPlace == SL(Footer);
+        defPlace = SL(Footer);
     if (lMargin != "auto")
         defMargin = lMargin;
     
