@@ -8,6 +8,15 @@ NCSettings::NCSettings(QRect const& screenGeom)
     syncSettings();
 }
 
+// QSettings rewrites the whole file on sync if setValue() was called, even when the
+// value is unchanged. This runs every time a book is opened, so only set values
+// that differ, to avoid needless writes (and the chance of a corrupted file).
+void NCSettings::setIfChanged(QString const& key, QVariant const& value)
+{
+    if (!settings.contains(key) || settings.value(key).toString() != value.toString())
+        settings.setValue(key, value);
+}
+
 void NCSettings::syncSettings()
 {
     settings.sync();
@@ -40,7 +49,7 @@ void NCSettings::syncSettings()
         QVariant enabled = settings.value(enabledKey);
         if (enabled.isNull())
             enabled = g == SL(Clock) ? true : false;
-        settings.setValue(enabledKey, enabled.toBool());
+        setIfChanged(enabledKey, enabled.toBool());
 
         QString pos = settings.value(SL(Position), defPos).toString();
         QString place = settings.value(SL(Placement), defPlace).toString();
@@ -48,19 +57,19 @@ void NCSettings::syncSettings()
             pos = SL(Right);
         if (place != SL(Header) && place != SL(Footer))
             place = SL(Header);
-        settings.setValue(SL(Position), pos);
-        settings.setValue(SL(Placement), place);
+        setIfChanged(SL(Position), pos);
+        setIfChanged(SL(Placement), place);
 
         if (g == SL(Battery)) {
             QString type = settings.value(SL(BatteryType), SL(Level)).toString();
             if (type != SL(Level) && type != SL(Icon) && type != SL(Both))
                 type = SL(Level);
-            settings.setValue(SL(BatteryType), type);
+            setIfChanged(SL(BatteryType), type);
 
             QString label = settings.value(batteryLabelKey, QSL("%1%")).toString();
             if (!label.contains("%1")) 
                 label = QSL("%1%");
-            settings.setValue(batteryLabelKey, label);
+            setIfChanged(batteryLabelKey, label);
         }
 
         settings.endGroup();
@@ -76,10 +85,10 @@ void NCSettings::syncSettings()
             marginStr = QString::number(margin);
         }
     }
-    settings.setValue(SL(Margin), marginStr);
+    setIfChanged(SL(Margin), marginStr);
 
     auto debug = settings.value(debugKey, QVariant(false));
-    settings.setValue(debugKey, debug);
+    setIfChanged(debugKey, debug);
 
     settings.sync();
 }

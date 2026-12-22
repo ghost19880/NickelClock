@@ -4,6 +4,7 @@
 #include <QRect>
 #include <QSettings>
 #include <QString>
+#include <QVariant>
 
 #define QSL(s) QStringLiteral(s)
 #define SL(s) QSL(#s)
@@ -36,6 +37,7 @@ class NCSettings
         QString debugKey = "Debug";
 
         void setMaxHMargin(QRect const& screenGeom);
+        void setIfChanged(QString const& key, QVariant const& value);
         Position position(QString const& group);
         Placement placement(QString const& group);
         bool groupEnabled(QString const& group);
