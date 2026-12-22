@@ -279,7 +279,7 @@ void NC::setFooterStylesheet(ReadingFooter *rf)
 
 void NC::onDarkModeChanged()
 {
-    if (ReadingView__canEnableDarkMode) {
+    if (ReadingView__canEnableDarkMode && readingView) {
         emit darkModeChanged(ReadingView__canEnableDarkMode(readingView));
     }
 }
@@ -378,9 +378,9 @@ static const QVector<Qt::WidgetAttribute>& resolvedExtraAttrs()
 
 void NC::onFooterMenuClosed()
 {
-    if(reading_view) {
+    if(readingView) {
         for(auto attr : resolvedExtraAttrs()) {
-            reading_view->setAttribute(attr, false);
+            readingView->setAttribute(attr, false);
         }
     }
 }
@@ -398,7 +398,6 @@ extern "C" __attribute__((visibility("default"))) void _nc_set_header_clock(Read
     }
     // The signal only fires on changes, so sync the initial state manually
     nc->onDarkModeChanged();
-    nc->reading_view = _this;
 
     SelectionController* sc = nullptr;
     auto children = _this->findChildren<QObject*>(QString(), Qt::FindDirectChildrenOnly);

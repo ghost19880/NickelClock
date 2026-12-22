@@ -27,7 +27,6 @@ class NC : public QObject
     Q_OBJECT
     public:
         NCSettings settings;
-        QPointer<QWidget> reading_view;
 
         NC(QRect const& screenGeom);
         void setReadingView(ReadingView *rv);
@@ -49,7 +48,7 @@ class NC : public QObject
         QRegularExpression footerMarginRe;
         QString batteryCapFilename;
         QRect scrGeom;
-        ReadingView *readingView;
+        QPointer<ReadingView> readingView;
         void updateFooterMargins(QLayout *layout);
         void getFooterStylesheet();
         void createNCLabelStylesheet();
