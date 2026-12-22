@@ -20,7 +20,6 @@ class NCBatteryLabel : public QFrame
 
 public:
     NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f, QWidget* parent = nullptr);
-    ~NCBatteryLabel() override;
     
     QLabel* getLabel() { return text_label; }
     QLabel* getIcon() { return icon; }
@@ -47,7 +46,6 @@ private:
 
     bool is_charging;
     bool dark_mode_enabled;
-    bool dark_mode_changed;
 
     QHash<QString, QPixmap> icon_cache;
 };

@@ -71,8 +71,7 @@ NCBatteryLabel::NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f
       text_fmt(text_f),
       battery_level(-1), // unknown, so that the first update always sets the labels
       is_charging(false),
-      dark_mode_enabled(false),
-      dark_mode_changed(false)
+      dark_mode_enabled(false)
 {
     QHBoxLayout* layout = new QHBoxLayout();
     if (text_en) {
@@ -106,20 +105,6 @@ NCBatteryLabel::NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f
     updateBattery();
 }
 
-NCBatteryLabel::~NCBatteryLabel()
-{
-    QObject::disconnect(hwi, SIGNAL(battery_level(int)), this, SLOT(onBatteryLevel(int)));
-
-    QObject::disconnect(hwi, SIGNAL(battery_changed()), this, SLOT(updateBattery()));
-
-    QObject::disconnect(hwi, SIGNAL(usb_plugged()), this, SLOT(updateBattery()));
-    QObject::disconnect(hwi, SIGNAL(usb_ac_plugged()), this, SLOT(updateBattery()));
-
-    QObject::disconnect(hwi, SIGNAL(usb_unplugged()), this, SLOT(updateBattery()));
-    QObject::disconnect(hwi, SIGNAL(usb_ac_unplugged()), this, SLOT(updateBattery()));
-}
-
-
 void NCBatteryLabel::onBatteryLevel(int level)
 {
     (void)level;
@@ -135,7 +120,7 @@ void NCBatteryLabel::updateBattery()
     int bl = battery_level_fn(hwi);
     bool charging = charging_state_fn && charging_state_fn(hwi);
 
-    if (bl != battery_level || charging != is_charging || dark_mode_changed) {
+    if (bl != battery_level || charging != is_charging) {
         battery_level = bl;
         is_charging = charging;
         setLabels();
@@ -148,9 +133,7 @@ void NCBatteryLabel::onDarkModeChanged(bool enabled)
         return;
 
     dark_mode_enabled = enabled;
-    dark_mode_changed = true;
-    updateBattery();
-    dark_mode_changed = false;
+    setLabels();
 }
 
 QString NCBatteryLabel::batteryIconPathName()
@@ -166,6 +149,9 @@ QString NCBatteryLabel::batteryIconPathName()
 
 void NCBatteryLabel::setLabels()
 {
+    if (battery_level < 0)
+        return;
+
     if (text_label) {
         text_label->setText(text_fmt.arg(battery_level));
     }
