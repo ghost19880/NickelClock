@@ -24,7 +24,9 @@ and [NanoClock](https://github.com/NiLuJe/NanoClock).
 
 1. Download the `NickelClock-<version>.zip` file from the [latest](https://github.com/shermp/NickelClock/releases/latest) 
    release. Extract the `KoboRoot.tgz` file from the downloaded file 
-   (note: Mac OS X may extract this by default on download).
+   (note: macOS, or some unarchiver programs, may also extract `KoboRoot.tgz` 
+   itself. It must be copied as is, so if you only see a `KoboRoot` folder or 
+   `KoboRoot.tar` file, disable automatic extraction or try another browser).
 2. Copy `KoboRoot.tgz` to the `.kobo` directory on your Kobo, and disconnect 
    it from your computer. The Kobo will reboot automatically.
 
@@ -48,7 +50,7 @@ Margin=Auto
 BatteryType=Level
 Enabled=false
 Placement=Header
-Position=Right
+Position=Left
 LevelTemplate=%1%
 
 [Clock]
@@ -102,6 +104,16 @@ To uninstall NickelClock, simply delete the `uninstall` file from the
 `.adds/nickelclock` directory, then restart your Kobo.
 
 ## FAQ
+
+### NickelClock has disappeared, what happened?
+
+NickelClock disables itself while Nickel starts, and is only enabled again about 
+10 seconds later. This stops a faulty mod from causing a boot loop. If the Kobo is 
+restarted or powered off during that time, NickelClock stays disabled. Install it 
+again, and wait a little after each boot before restarting.
+
+NickelClock also uninstalls itself, and removes its settings, if the `uninstall` 
+file is missing from `.adds/nickelclock` when the Kobo starts.
 
 ### How does this differ from MiniClock/NanoClock?
 
