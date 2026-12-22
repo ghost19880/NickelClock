@@ -19,8 +19,6 @@ typedef QObject SelectionController;
 typedef QWidget ReadingView;
 typedef QWidget ReadingFooter;
 typedef QLabel TimeLabel;
-typedef QLabel TouchLabel;
-typedef QLabel N3BatteryStatusLabel;
 
 class NC : public QObject
 {
@@ -46,10 +44,8 @@ class NC : public QObject
         QString origFooterStylesheet;
         QString ncLblStylesheet;
         QRegularExpression footerMarginRe;
-        QString batteryCapFilename;
         QRect scrGeom;
         QPointer<ReadingView> readingView;
-        void updateFooterMargins(QLayout *layout);
         void getFooterStylesheet();
         void createNCLabelStylesheet();
         NCBatteryLabel* createBatteryWidget();
