@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 
@@ -189,6 +190,14 @@ QString const& NC::ncLabelStylesheet()
     return ncLblStylesheet;
 }
 
+static void add_to_layout(QHBoxLayout *layout, QWidget *w, Position pos)
+{
+    if (pos == Left)
+        layout->insertWidget(0, w, 1, Qt::AlignLeft);
+    else
+        layout->addWidget(w, 1, Qt::AlignRight);
+}
+
 // The ReadingFooter uses a QHBoxLayout QLayout with a single widget (the 
 // "caption"), which is a QLabel.
 // We need to add a TimeLabel widget here, and insert some stretchable spacing 
@@ -228,31 +237,21 @@ void NC::addItemsToFooter(ReadingView *rv)
                 continue;
         }
         
-        bool lw = false;
-        bool rw = false;
+        bool leftUsed = false;
+        bool rightUsed = false;
         if (settings.clockInPlacement(p)) {
-            TimeLabel *tl = createTimeLabel();
-            if (settings.clockPosition() == Left) {
-                layout->insertWidget(0, tl, 1, Qt::AlignLeft);
-                lw = true;
-            } else {
-                layout->addWidget(tl, 1, Qt::AlignRight);
-                rw = true;
-            }
+            Position pos = settings.clockPosition();
+            add_to_layout(layout, createTimeLabel(), pos);
+            (pos == Left ? leftUsed : rightUsed) = true;
         }
         if (settings.batteryInPlacement(p)) {
-            NCBatteryLabel *bl = createBatteryWidget();
-            if (settings.batteryPosition() == Left) {
-                layout->insertWidget(0, bl, 1, Qt::AlignLeft);
-                lw = true;
-            } else {
-                layout->addWidget(bl, 1, Qt::AlignRight);
-                rw = true;
-            }
+            Position pos = settings.batteryPosition();
+            add_to_layout(layout, createBatteryWidget(), pos);
+            (pos == Left ? leftUsed : rightUsed) = true;
         }
-        if (!lw)
+        if (!leftUsed)
             layout->insertStretch(0, 1);
-        if (!rw)
+        if (!rightUsed)
             layout->addStretch(1);
 
         rf->setProperty(nc_qt_property, true);
@@ -279,7 +278,7 @@ void NC::setFooterStylesheet(ReadingFooter *rf)
 
 void NC::onDarkModeChanged()
 {
-    if (ReadingView__canEnableDarkMode) {
+    if (ReadingView__canEnableDarkMode && readingView) {
         emit darkModeChanged(ReadingView__canEnableDarkMode(readingView));
     }
 }
@@ -378,9 +377,9 @@ static const QVector<Qt::WidgetAttribute>& resolvedExtraAttrs()
 
 void NC::onFooterMenuClosed()
 {
-    if(reading_view) {
+    if(readingView) {
         for(auto attr : resolvedExtraAttrs()) {
-            reading_view->setAttribute(attr, false);
+            readingView->setAttribute(attr, false);
         }
     }
 }
@@ -398,7 +397,6 @@ extern "C" __attribute__((visibility("default"))) void _nc_set_header_clock(Read
     }
     // The signal only fires on changes, so sync the initial state manually
     nc->onDarkModeChanged();
-    nc->reading_view = _this;
 
     SelectionController* sc = nullptr;
     auto children = _this->findChildren<QObject*>(QString(), Qt::FindDirectChildrenOnly);

@@ -19,15 +19,12 @@ typedef QObject SelectionController;
 typedef QWidget ReadingView;
 typedef QWidget ReadingFooter;
 typedef QLabel TimeLabel;
-typedef QLabel TouchLabel;
-typedef QLabel N3BatteryStatusLabel;
 
 class NC : public QObject
 {
     Q_OBJECT
     public:
         NCSettings settings;
-        QPointer<QWidget> reading_view;
 
         NC(QRect const& screenGeom);
         void setReadingView(ReadingView *rv);
@@ -47,10 +44,8 @@ class NC : public QObject
         QString origFooterStylesheet;
         QString ncLblStylesheet;
         QRegularExpression footerMarginRe;
-        QString batteryCapFilename;
         QRect scrGeom;
-        ReadingView *readingView;
-        void updateFooterMargins(QLayout *layout);
+        QPointer<ReadingView> readingView;
         void getFooterStylesheet();
         void createNCLabelStylesheet();
         NCBatteryLabel* createBatteryWidget();

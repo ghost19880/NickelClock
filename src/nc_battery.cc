@@ -5,6 +5,8 @@
 #include <QImage>
 #include <QBitmap>
 
+#include <NickelHook.h>
+
 #include "nc_battery.h"
 
 HardwareInterface *(*HardwareFactory__sharedInstance)() = nullptr;
@@ -21,7 +23,7 @@ static F get_derived_hw_interface_method(F HWInterfaceFunc, HardwareInterface* h
     struct VPtr {
         uintptr_t** v;
     };
-    if (!HWInterfaceFunc) {
+    if (!HWInterfaceFunc || !HardwareInterface__vtable || !hw) {
         return nullptr;
     }
     // The list of method pointers starts from the third entry
@@ -67,10 +69,9 @@ NCBatteryLabel::NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f
       text_label(nullptr),
       icon(nullptr),
       text_fmt(text_f),
-      battery_level(0),
+      battery_level(-1), // unknown, so that the first update always sets the labels
       is_charging(false),
-      dark_mode_enabled(false),
-      dark_mode_changed(false)
+      dark_mode_enabled(false)
 {
     QHBoxLayout* layout = new QHBoxLayout();
     if (text_en) {
@@ -88,6 +89,8 @@ NCBatteryLabel::NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f
     hwi = HardwareFactory__sharedInstance();
     battery_level_fn = get_derived_hw_interface_method<decltype(battery_level_fn)>(HardwareInterface__getBatteryLevel, hwi);
     charging_state_fn = get_derived_hw_interface_method<decltype(charging_state_fn)>(HardwareInterface__chargingState, hwi);
+    if (!battery_level_fn || !charging_state_fn)
+        nh_log("could not find the battery level and/or charging state methods");
 
     QObject::connect(hwi, SIGNAL(battery_level(int)), this, SLOT(onBatteryLevel(int)));
 
@@ -102,20 +105,6 @@ NCBatteryLabel::NCBatteryLabel(bool text_en, bool icon_en, QString const& text_f
     updateBattery();
 }
 
-NCBatteryLabel::~NCBatteryLabel()
-{
-    QObject::disconnect(hwi, SIGNAL(battery_level(int)), this, SLOT(onBatteryLevel(int)));
-
-    QObject::disconnect(hwi, SIGNAL(battery_changed()), this, SLOT(updateBattery()));
-
-    QObject::disconnect(hwi, SIGNAL(usb_plugged()), this, SLOT(updateBattery()));
-    QObject::disconnect(hwi, SIGNAL(usb_ac_plugged()), this, SLOT(updateBattery()));
-
-    QObject::disconnect(hwi, SIGNAL(usb_unplugged()), this, SLOT(updateBattery()));
-    QObject::disconnect(hwi, SIGNAL(usb_ac_unplugged()), this, SLOT(updateBattery()));
-}
-
-
 void NCBatteryLabel::onBatteryLevel(int level)
 {
     (void)level;
@@ -124,10 +113,14 @@ void NCBatteryLabel::onBatteryLevel(int level)
 
 void NCBatteryLabel::updateBattery()
 {
-    int bl = battery_level_fn(hwi);
-    bool charging = static_cast<bool>(charging_state_fn(hwi));
+    // The methods may not be found on an unsupported firmware version
+    if (!battery_level_fn)
+        return;
 
-    if (bl != battery_level || charging != is_charging || dark_mode_changed) {
+    int bl = battery_level_fn(hwi);
+    bool charging = charging_state_fn && charging_state_fn(hwi);
+
+    if (bl != battery_level || charging != is_charging) {
         battery_level = bl;
         is_charging = charging;
         setLabels();
@@ -140,9 +133,7 @@ void NCBatteryLabel::onDarkModeChanged(bool enabled)
         return;
 
     dark_mode_enabled = enabled;
-    dark_mode_changed = true;
-    updateBattery();
-    dark_mode_changed = false;
+    setLabels();
 }
 
 QString NCBatteryLabel::batteryIconPathName()
@@ -158,6 +149,9 @@ QString NCBatteryLabel::batteryIconPathName()
 
 void NCBatteryLabel::setLabels()
 {
+    if (battery_level < 0)
+        return;
+
     if (text_label) {
         text_label->setText(text_fmt.arg(battery_level));
     }
